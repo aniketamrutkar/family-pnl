@@ -482,7 +482,7 @@ html.embedded .phone-btn{display:none!important}
 <body>
 <header>
   <div class="head-row">
-    <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="logoG" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#3b86e8"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#logoG)"/><g fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 31.5l7.5-7.5 6 6 12-12"/><path d="M27 18h9v9"/></g></svg>Family P&amp;L<span class="badge" id="sampleBadge" hidden>Sample data</span></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="logoG" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#3b86e8"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#logoG)"/><g fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 31.5l7.5-7.5 6 6 12-12"/><path d="M27 18h9v9"/></g></svg><span id="brandName">Family P&amp;L</span><span class="badge" id="sampleBadge" hidden>Sample data</span></div>
     <button class="icon-btn reload-btn" id="reloadBtn" type="button" title="Reload the latest data" aria-label="Reload the latest data">
       <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button class="status-pill" id="statusPill" type="button" aria-controls="statusPanel" aria-expanded="false"></button>
@@ -584,7 +584,8 @@ const TOP = VIEWS.filter(v => !D.people.some(p => p.id === v.id));
 if (!TOP.some(v => v.id === S.view) && !new URLSearchParams(location.search).get('view')) S.view = TOP[0].id;   // an old saved PEW/JPW choice
 const viewAccs = () => D.accounts.map(a => a.id).filter(id => VIEW[S.view].shares[id] > 0);
 const holdersOf = () => [...new Set(viewAccs().map(id => ACC[id].person))];
-const BROKERS = ['Zerodha', 'Angel One'];
+// brokers in the data (the personal site can have others); the family's usual two first
+const BROKERS = [...new Set(['Zerodha', 'Angel One', ...D.accounts.map(a => a.broker)])].filter(b => D.accounts.some(a => a.broker === b));
 function fixFilters() {
   if (S.holder !== 'ALL' && !holdersOf().includes(S.holder)) S.holder = 'ALL';
   if (holdersOf().length === 1) S.holder = holdersOf()[0];
@@ -1284,6 +1285,7 @@ renderStatus();
 { const p = store.get(SYNC_KEY, null);
   if (p && D.sync && Date.now() - p.t0 < SYNC_MAX && p.gen === D.generatedAt) sync(p); else if (p) store.set(SYNC_KEY, null); }
 $('#sampleBadge').hidden = !D.sample;
+if (D.title) { $('#brandName').textContent = D.title; document.title = D.title; }   // 'My Wealth' on the personal site
 render();
 
 // ---------- phone view: the page itself in a 390px-wide iframe, so the real mobile layout applies ----------
