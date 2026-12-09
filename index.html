@@ -35,6 +35,8 @@ form[hidden]{display:none}
 <script>
 {
 const BAKED = '/family-pnl/', SALT = 'flat-finder/site/v1', ROUNDS = 600000, CHECK = 'yKl/ai8oAkuiH00G7eocwgzvxV1HuzaLkGGcGZsSc/FLA2GIrK3xLU8lxZeZmhNiZ7tsT29DsN9/O2MYpqwYpg==';
+// ID: this site's key slot ('v1' = shared by all locked sites; a site with its own password has its own).
+// SHARED: '' = don't share this key with the other sites.
 const SHARED = 'flatfinder-sitekey', DB = 'site-lock', STORE = 'keys', ID = 'v1', LAST = 'site-lock-reload';
 // The site's path as this URL spells it (GitHub Pages ignores case in the repo name)
 const ROOT = location.pathname.slice(0, BAKED.length).toLowerCase() === BAKED.toLowerCase() ? location.pathname.slice(0, BAKED.length) : BAKED;
@@ -71,7 +73,7 @@ async function derive(password) {
 // Saves the key, starts the decrypting service worker and reloads this URL through it.
 async function enter(h) {
   await idb('readwrite', s => s.put(h, ID));
-  try { localStorage.setItem(SHARED, h); } catch (e) {}
+  if (SHARED) try { localStorage.setItem(SHARED, h); } catch (e) {}
   const reg = await navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT });
   await navigator.serviceWorker.ready;
   (reg.active || navigator.serviceWorker.controller)?.postMessage('reload-keys');
@@ -105,7 +107,7 @@ $('f').addEventListener('submit', async e => {
     return;
   }
   let h = await idb('readonly', s => s.get(ID)).catch(() => null);
-  if (!await valid(h)) { try { h = localStorage.getItem(SHARED); } catch (e) { h = null; } }
+  if (!await valid(h) && SHARED) { try { h = localStorage.getItem(SHARED); } catch (e) { h = null; } }
   if (await valid(h)) await enter(h).catch(err => { $('f').hidden = false; $('msg').textContent = err.message; });
   else $('f').hidden = false;
 })();

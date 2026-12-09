@@ -2,6 +2,7 @@
 // files live in _enc/ under keyed-hash names. Without a valid key, requests pass through,
 // so the network serves the login page (index.html / 404.html).
 const ROOT = new URL('./', self.location).pathname;
+// ID: this site's key slot, filled in by publish.js ('v1' = shared by all locked sites)
 const DB = 'site-lock', STORE = 'keys', ID = 'v1';
 const TEXT = { html: 'text/html', htm: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
   json: 'application/json', md: 'text/markdown', txt: 'text/plain', py: 'text/plain', java: 'text/plain',
@@ -76,7 +77,9 @@ async function serve(request, url) {
     const idx = await fetch(ROOT + '_enc/' + await nameOf(k, rel + '/index.html'), { method: 'HEAD', cache: 'no-cache' });
     if (idx.ok) return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
   }
-  if (!res.ok) return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
+  // not in this site: pass through. A nested site (e.g. me/, own password, own sw.js) is served from the network
+  // until its own worker takes over; other missing files get the network's 404 page (the login page).
+  if (!res.ok) return fetch(request);
   const body = await open(k, new Uint8Array(await res.arrayBuffer()));
   if (!body) return new Response('Could not decrypt this file', { status: 500 });
   return new Response(body, { headers: { 'Content-Type': typeOf(rel) } });
