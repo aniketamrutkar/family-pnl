@@ -586,10 +586,11 @@ const viewAccs = () => D.accounts.map(a => a.id).filter(id => VIEW[S.view].share
 const holdersOf = () => [...new Set(viewAccs().map(id => ACC[id].person))];
 // brokers in the data (the personal site can have others); the family's usual two first
 const BROKERS = [...new Set(['Zerodha', 'Angel One', ...D.accounts.map(a => a.broker)])].filter(b => D.accounts.some(a => a.broker === b));
+const brokersOf = () => BROKERS.filter(b => viewAccs().some(id => ACC[id].broker === b));   // only the brokers this view has
 function fixFilters() {
   if (S.holder !== 'ALL' && !holdersOf().includes(S.holder)) S.holder = 'ALL';
   if (holdersOf().length === 1) S.holder = holdersOf()[0];
-  if (S.broker !== 'ALL' && !BROKERS.includes(S.broker)) S.broker = 'ALL';
+  if (S.broker !== 'ALL' && !brokersOf().includes(S.broker)) S.broker = 'ALL';
 }
 fixFilters();
 
@@ -646,7 +647,7 @@ function renderFilters() {
   const hs = holdersOf();
   $('#holders').innerHTML = `<span class="lvl">Account</span>` + [...(hs.length > 1 ? [['ALL', 'All']] : []), ...hs.map(p => [p, PERSON[p].name])]
     .map(([id, name]) => `<button class="chip" role="tab" data-holder="${id}" aria-pressed="${S.holder === id}">${esc(name)}${id !== 'ALL' && v.shares[viewAccs().find(a => ACC[a].person === id)] < 1 ? ` <span class="share">${pctTxt(v.shares[viewAccs().find(a => ACC[a].person === id)])}</span>` : ''}</button>`).join('');
-  $('#brokers').innerHTML = `<span class="lvl">Broker</span>` + [['ALL', 'All'], ...BROKERS.map(b => [b, b])]
+  $('#brokers').innerHTML = `<span class="lvl">Broker</span>` + [['ALL', 'All'], ...brokersOf().map(b => [b, b])]
     .map(([id, name]) => `<button class="chip sub" role="tab" data-broker="${id}" aria-pressed="${S.broker === id}">${esc(name)}</button>`).join('');
   // "Anup's share: 50% of PEW" / "DD's share: 100% of JPW + 50% of PEW"
   const byHolder = {};
